@@ -1,0 +1,56 @@
+{
+  "before_total_MB": 62.55,
+  "after_total_MB": 27.48,
+  "videos_before_MB": 39.5,
+  "videos_after_MB": 4.43,
+  "videos": [
+    {
+      "file": "assets\\glitch4-web.mp4",
+      "before_bytes": 481862,
+      "after_bytes": 191462,
+      "duration": 1.625,
+      "width": 640,
+      "height": 630
+    },
+    {
+      "file": "fondos\\00 wakalito grotesque y gato hd.mp4",
+      "before_bytes": 15430100,
+      "after_bytes": 1106916,
+      "duration": 20.0,
+      "width": 640,
+      "height": 360
+    },
+    {
+      "file": "fondos\\2833611-hd_1920_1080_25fps.mp4",
+      "before_bytes": 9966410,
+      "after_bytes": 1218543,
+      "duration": 20.0,
+      "width": 640,
+      "height": 360
+    },
+    {
+      "file": "fondos\\glitch4.mov",
+      "before_bytes": 487351,
+      "after_bytes": 193139,
+      "duration": 1.625,
+      "width": 640,
+      "height": 630
+    },
+    {
+      "file": "fondos\\Sky timelapse.mp4",
+      "before_bytes": 2388333,
+      "after_bytes": 388695,
+      "duration": 12.0,
+      "width": 640,
+      "height": 360
+    },
+    {
+      "file": "fondos\\TRIPPY tie dye.mp4",
+      "before_bytes": 10750508,
+      "after_bytes": 1333944,
+      "duration": 20.0,
+      "width": 640,
+      "height": 360
+    }
+  ]
+}

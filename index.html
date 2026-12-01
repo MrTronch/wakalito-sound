@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WAKALITO SOUND</title>
+<link rel="stylesheet" href="style.css?v=stable-83">
+<script type="importmap">
+{"imports":{"three":"./vendor/package/build/three.module.js","three/addons/":"./vendor/package/examples/jsm/"}}
+</script>
+<script type="module" src="app.js?v=stable-83"></script>
+</head>
+<body>
+<main>
+<header><h1>WAKALITO <span>SOUND</span></h1>
+<span class="site-credit">by mrtronch</span>
+<div class="toolbar"><output id="gamepad">Conecta el mando y pulsa un botón</output>
+<label>Modo <select id="mode"><option value="jungle" selected>Jungle</option><option value="midi">MIDI</option><option value="vj">VJ Game</option></select></label></div></header>
+<div class="studio">
+<section class="stage" tabindex="-1" aria-label="Visor de Wakalito">
+  <div class="rhythm-backgrounds" aria-hidden="true">
+    <video src="./fondos/00%20wakalito%20grotesque%20y%20gato%20hd.mp4" muted loop playsinline preload="metadata"></video>
+    <video src="./fondos/2833611-hd_1920_1080_25fps.mp4" muted loop playsinline preload="metadata"></video>
+    <video src="./assets/glitch4-web.mp4" muted loop playsinline preload="metadata"></video>
+    <video src="./fondos/Sky%20timelapse.mp4" muted loop playsinline preload="metadata"></video>
+    <video src="./fondos/TRIPPY%20tie%20dye.mp4" muted loop playsinline preload="metadata"></video>
+  </div>
+  <div id="viewport"></div>
+  <div id="jungle-impact" aria-hidden="true"></div>
+  <div class="mobile-faders mobile-faders-left" aria-label="Reverb y delay">
+    <label>REV<input id="mobile-fx-0" type="range" min="0" max="100" value="0" aria-label="Reverb"><output id="mobile-fx-0-value">0</output></label>
+    <label>DLY<input id="mobile-fx-1" type="range" min="0" max="100" value="0" aria-label="Delay"><output id="mobile-fx-1-value">0</output></label>
+  </div>
+  <div class="mobile-faders mobile-faders-right" aria-label="Filtro y feedback">
+    <label>FLT<input id="mobile-fx-2" type="range" min="0" max="100" value="0" aria-label="Filtro"><output id="mobile-fx-2-value">0</output></label>
+    <label>FDB<input id="mobile-fx-3" type="range" min="0" max="100" value="0" aria-label="Feedback"><output id="mobile-fx-3-value">0</output></label>
+  </div>
+  <div id="mobile-tempo" class="mobile-tempo" role="slider" tabindex="0" aria-label="Tempo en BPM" aria-valuemin="90" aria-valuemax="220" aria-valuenow="175"><span class="tempo-dial" aria-hidden="true"></span><output id="mobile-tempo-value">175</output><small>BPM</small></div>
+  <button id="mobile-pause" class="mobile-pause" type="button" aria-label="Pausar audio" title="Pausar audio"><span aria-hidden="true">Ⅱ</span></button>
+  <div id="chop-wave-guide" class="stage-wave" aria-label="Progreso del chop">
+    <svg id="break-wave-svg" viewBox="0 0 1200 130" preserveAspectRatio="none" role="img" aria-label="Forma de onda blanca con sombreado verde del avance del chop"></svg>
+  </div>
+  <div class="chakana-hud" hidden><span class="chakana-mark" aria-hidden="true"></span><output id="chakana-count" aria-label="Chakanas recogidas">0</output></div>
+  <div class="stage-top"><output id="clip">Cargando modelo…</output><output id="orbit">Frontal</output><button id="fullscreen" type="button" aria-label="Pantalla completa" title="Pantalla completa" aria-pressed="false"><span aria-hidden="true" class="fullscreen-icon"></span></button></div>
+</section>
+<section class="instrument" id="instrument" aria-label="Pads">
+  <div class="toolbar"><h2>Pads</h2><div class="octave" id="octave-controls"><button id="down">Octava −</button><output id="octave">0</output><button id="up">Octava +</button></div></div>
+  <div id="pads"></div>
+</section>
+</div>
+<section class="settings">
+<div id="vj-panel" hidden>
+<h2>VJ Game</h2>
+<div class="messages">
+<button id="vj-input">Micrófono o entrada de línea</button>
+<button id="vj-share">Compartir audio</button>
+<button id="vj-stop" disabled>Detener audio</button>
+<label class="vj-file-label">Cargar audio <input id="vj-file" type="file" accept="audio/*,.wav,.mp3,.m4a"></label>
+</div>
+<p id="vj-status" role="status">Para usar YouTube Music, comparte su pestaña y activa la casilla de audio.</p>
+<div class="messages"><label>Nivel de entrada <meter id="vj-level" min="0" max="1" value="0"></meter></label>
+<output id="vj-bpm" aria-label="Tempo estimado">— BPM</output></div>
+<label>Sensibilidad del audio <input id="vj-sensitivity" type="range" min="50" max="300" value="100"> <output id="vj-sensitivity-value">100 %</output></label>
+<label>Sensibilidad de los shape keys <input id="vj-morph-sensitivity" type="range" min="0" max="300" value="100"> <output id="vj-morph-sensitivity-value">100 %</output></label>
+<div class="vj-meters">
+<div class="vj-band"><label for="vj-threshold-bass">Graves <meter id="vj-bass" min="0" max="1" value="0"></meter></label><div><span>Umbral</span><input id="vj-threshold-bass" type="range" min="1" max="100" value="10" aria-label="Umbral de Graves"><output id="vj-threshold-bass-value">10 %</output></div><div><span>Peso</span><input id="vj-weight-bass" type="range" min="0" max="300" value="100" aria-label="Peso de Graves"><output id="vj-weight-bass-value">100 %</output></div><small class="vj-frequency">35–220 Hz</small></div>
+<div class="vj-band"><label for="vj-threshold-high">Agudos <meter id="vj-high" min="0" max="1" value="0"></meter></label><div><span>Umbral</span><input id="vj-threshold-high" type="range" min="1" max="100" value="10" aria-label="Umbral de Agudos"><output id="vj-threshold-high-value">10 %</output></div><div><span>Peso</span><input id="vj-weight-high" type="range" min="0" max="300" value="100" aria-label="Peso de Agudos"><output id="vj-weight-high-value">100 %</output></div><small class="vj-frequency">2.5–14 kHz</small></div>
+<div class="vj-band"><label for="vj-threshold-kick">Kick <meter id="vj-kick" min="0" max="1" value="0"></meter></label><div><span>Umbral</span><input id="vj-threshold-kick" type="range" min="1" max="100" value="50" aria-label="Umbral de Kick"><output id="vj-threshold-kick-value">50 %</output></div><div><span>Peso</span><input id="vj-weight-kick" type="range" min="0" max="300" value="100" aria-label="Peso de Kick"><output id="vj-weight-kick-value">100 %</output></div><small class="vj-frequency">35–150 Hz</small></div>
+<div class="vj-band"><label for="vj-threshold-snare">Tarola <meter id="vj-snare" min="0" max="1" value="0"></meter></label><div><span>Umbral</span><input id="vj-threshold-snare" type="range" min="1" max="100" value="50" aria-label="Umbral de Tarola"><output id="vj-threshold-snare-value">50 %</output></div><div><span>Peso</span><input id="vj-weight-snare" type="range" min="0" max="300" value="100" aria-label="Peso de Tarola"><output id="vj-weight-snare-value">100 %</output></div><small class="vj-frequency">180 Hz–4.5 kHz</small></div>
+<div class="vj-band"><label for="vj-threshold-hat">Hi-hat <meter id="vj-hat" min="0" max="1" value="0"></meter></label><div><span>Umbral</span><input id="vj-threshold-hat" type="range" min="1" max="100" value="50" aria-label="Umbral de Hi-hat"><output id="vj-threshold-hat-value">50 %</output></div><div><span>Peso</span><input id="vj-weight-hat" type="range" min="0" max="300" value="100" aria-label="Peso de Hi-hat"><output id="vj-weight-hat-value">100 %</output></div><small class="vj-frequency">6–16 kHz</small></div>
+</div>
+<small>Umbral: nivel mínimo y contraste del golpe. Peso: intensidad de la reacción (0 % silencia el canal). Kick, tarola y hi-hat detectan ataques; graves y agudos siguen la energía.</small>
+
+<label><input id="runner-toggle" type="checkbox" checked> Recorrido alámbrico</label>
+  <output id="runner-player">Partida automática</output>
+  <div id="runner-controls" class="runner-controls" hidden role="group" aria-label="Controles del recorrido">
+    <button id="runner-left" type="button" aria-label="Carril izquierdo">←</button>
+    <button id="runner-jump" type="button">Saltar</button>
+    <button id="runner-roll" type="button">Rodar</button>
+    <button id="runner-hit" type="button">Golpear</button>
+    <button id="runner-right" type="button" aria-label="Carril derecho">→</button>
+  </div>
+<small>Avance automático. Usa el stick izquierdo o la cruceta para cambiar de carril y X para saltar. Círculo o C activa el roll. Cuadrado o F rompe las cajas. En teclado, usa ← / → y Espacio. Pulsa otra vez en el aire para hacer un doble salto. L1 activa la malla deformada y R1 la malla normal. Stick derecho X controla el desplazamiento y el grano e Y el retardo RGB.</small>
+</div>
+<div id="midi-panel" hidden>
+<h2>MIDI</h2>
+<section class="midi-history" aria-label="Historial de salida">
+<h3>Notas enviadas</h3>
+<ol id="midi-notes"></ol>
+<details class="cc-history"><summary>CC enviados</summary><ol id="midi-cc"></ol></details>
+<section id="midi-error-summary" hidden><h3>Errores de salida</h3><ol id="midi-errors"></ol></section>
+</section>
+</div>
+<div id="jungle-panel">
+<h2>Jungle</h2>
+<div class="messages"><button id="activate-audio">Activar audio</button>
+<label>Volumen <input id="volume" type="range" min="0" max="100" value="75"><output id="volume-value">75 %</output></label></div>
+<div class="messages" id="chop-status"><button id="stop-chop" disabled>Stop</button><output id="active-chop">Sin chop activo</output><output id="queued-chop" aria-live="polite"></output></div>
+<label class="crusher-control">Bitcrusher <input id="crusher-amount" type="range" min="0" max="100" value="0"><output id="crusher-amount-value">0 %</output></label>
+<p id="audio-status" role="status">Audio desactivado</p>
+<label>WAV del break <input id="bank-file" type="file" accept=".wav,audio/wav,audio/x-wav"></label>
+<dl class="effects">
+  <div><dt>Filtro · Der. X</dt><dd id="fx-filter"></dd></div>
+  <div><dt>Reverb · Izq. X</dt><dd id="fx-reverb"></dd></div>
+  <div><dt>Delay · Izq. Y</dt><dd id="fx-delay"></dd></div>
+  <div><dt>Feedback · Der. Y</dt><dd id="fx-feedback"></dd></div>
+</dl>
+<small>X + ↑ / ↓ lanza los chops 09 / 10. R3 o clic del touchpad da una vuelta de cámara. Stick derecho X controla la interferencia visual e Y el retardo RGB.</small>
+
+</div>
+<div>
+<h2>Controles</h2>
+<fieldset id="touch-controls"><legend>Touchpad</legend>
+<div class="messages" id="tap-controls"><button id="tap">Tap</button><label>BPM <input id="tempo" type="number" min="90" max="220" step="0.1" value="175"></label></div>
+<div class="messages"><button id="learn-touchpad" aria-pressed="false">Reasignar touchpad</button><output id="touchpad-status"></output></div>
+<div class="messages"><output id="touch-click"></output><output id="touch-position"></output></div>
+<div class="messages"><button id="connect-touchpad">Conectar touchpad PS4</button><output id="touch-hid"></output></div>
+<div id="xy-pad" role="slider" tabindex="0" aria-label="Pad de BPM y bitcrusher" aria-valuemin="90" aria-valuemax="220" aria-valuenow="175"><small>X · BPM / Y · Bitcrusher</small></div>
+<div id="touch-jungle-settings">Bitcrusher <output id="pad-crusher">0 %</output></div>
+<div id="touch-cc-settings" class="messages" hidden>
+<label>CC X <input id="touch-cc-x" type="number" min="0" max="127" value="24"></label>
+<label>CC Y <input id="touch-cc-y" type="number" min="0" max="127" value="25"></label>
+<output id="touch-cc-values">0 / 0</output>
+</div>
+</fieldset>
+<fieldset><legend>Estrobo gris y negro</legend>
+<label><input id="rhythm-videos" type="checkbox" checked> Videos en destellos</label>
+<label><input id="strobe" type="checkbox"> Activar por ráfagas</label>
+<div class="messages">
+<label>Pulsaciones <input id="strobe-count" type="number" min="2" max="12" value="4"></label>
+<label>Ventana (ms) <input id="strobe-window" type="number" min="150" max="2000" value="600"></label>
+</div></fieldset>
+
+<div id="axes"></div>
+<label id="left-midi-option"><input id="left-midi" type="checkbox" checked> Enviar CC del stick izquierdo en MIDI</label>
+<fieldset><legend>Cámara y animación</legend><div id="camera-range"></div>
+<div class="messages"><label><input id="audio-camera" type="checkbox" checked> Cambiar encuadre con graves y agudos</label></div>
+<div class="frames" role="group" aria-label="Encuadre">
+<button type="button" data-frame="0" aria-label="Encuadre izquierdo" aria-pressed="false">◀</button>
+<button type="button" data-frame="1" aria-label="Encuadre central" aria-pressed="true">●</button>
+<button type="button" data-frame="2" aria-label="Encuadre derecho" aria-pressed="false">▶</button>
+</div>
+<div class="messages">
+<label>Resolución de render <input id="render-scale" type="range" min="50" max="100" value="100"><output id="render-scale-value">100 %</output></label>
+<label>Glow wire <input id="wire-glow" type="range" min="0" max="100" value="20"><output id="wire-glow-value">20 %</output></label>
+<label>Ojo de pez <input id="fisheye" type="range" min="0" max="100" value="48"><output id="fisheye-value">48 %</output></label>
+<label>Reacción al audio <input id="reaction" type="range" min="0" max="100" value="35"><output id="reaction-value">35 %</output></label>
+<label>Velocidad de clips <input id="clip-speed" type="number" min="0.25" max="3" step="0.05" value="1.65"> ×</label>
+</div></fieldset>
+</div>
+</section>
+<section class="controller-guide" aria-labelledby="controller-title">
+  <div class="guide-heading"><div><span class="guide-eyebrow">GUÍA DEL MANDO · PS4</span><h2 id="controller-title">Tu mando, tu instrumento.</h2></div><span id="guide-mode" class="guide-mode">Jungle</span></div>
+<div class="messages" id="performance-input-choice"><label>Controlar con <select id="performance-input"><option value="gamepad">Mando PS4</option><option value="midi">MIDI pad / teclado</option></select></label></div>
+<div id="midi-connection" hidden><button id="enable">Activar MIDI</button>
+<output id="midi-status" aria-live="polite">Desactivado</output>
+<div class="ports"><label>Entrada <select id="midi-in"><option value="">Sin entrada</option></select></label>
+<label id="midi-output-label">Salida <select id="midi-out"><option value="">Sin salida</option></select></label></div>
+<div class="messages"><button id="test-note" disabled>Enviar nota 60</button><output id="received">Entrada · —</output></div>
+<div id="jungle-midi-tools" class="messages"></div>
+<div id="jungle-midi-map" class="messages"><button id="midi-learn" type="button" aria-pressed="false">Mapear CC</button><output id="midi-learn-status" role="status">Activa el mapeo y pulsa el nombre de un CC</output></div>
+<div id="jungle-midi-cc" class="messages"></div><small>Conecta por USB, activa MIDI y selecciona la entrada. Los pads y las teclas disparan las mismas notas. Ajusta la octava para encontrar tu registro.</small></div>
+  <div class="guide-layout"><div class="controller-art">
+  <svg viewBox="0 0 640 400" role="img" aria-labelledby="ps4-title ps4-desc">
+    <title id="ps4-title">Esquema del mando de PlayStation 4</title><desc id="ps4-desc">Cruceta a la izquierda, botones de acción a la derecha, touchpad central y dos sticks inferiores. Consulta las funciones y combinaciones al lado.</desc>
+    <g class="controller-shell"><rect x="142" y="54" width="92" height="41" rx="15"/><rect x="406" y="54" width="92" height="41" rx="15"/>
+    <path d="M162 94 Q121 90 104 145 L65 302 Q51 357 88 368 Q117 382 144 343 L192 284 Q320 305 448 284 L496 343 Q523 382 552 368 Q589 357 575 302 L536 145 Q519 90 478 94 L408 103 L232 103Z"/>
+    <path d="M148 265 L113 325 M492 265 L527 325" class="shell-seam"/></g>
+    <rect class="touch-surface" x="244" y="111" width="152" height="102" rx="13"/>
+    <text x="320" y="157" class="touch-label">TOUCHPAD</text><text x="320" y="180" class="micro-label">BPM / REVERB</text>
+    <g id="guide-buttons"></g>
+    <g class="controller-stick"><circle cx="245" cy="270" r="46"/><circle cx="395" cy="270" r="46"/></g>
+    <g class="guide-button" data-key="10"><circle cx="245" cy="270" r="32"/><text x="245" y="276">L3</text></g>
+    <g class="guide-button" data-key="11"><circle cx="395" cy="270" r="32"/><text x="395" y="276">R3</text></g>
+    <text x="320" y="256" class="micro-label">WAKALITO</text><circle cx="320" cy="278" r="8" class="power-light"/>
+  </svg>
+  <p class="guide-caption">Los botones se iluminan al pulsar el mando.</p>
+  </div><div><h3 id="guide-list-title">Botones y sonidos</h3><div id="guide-bindings" class="guide-bindings"></div></div></div>
+  <div class="guide-footer"><div><h3>Combos y gestos</h3><div id="guide-combos" class="guide-combos"></div></div><div><h3>Sticks y touchpad</h3><p id="guide-sticks"></p></div></div>
+</section>
+<details id="pad-settings"><summary>Editar pads y CC de entrada</summary><button id="reset">Restaurar preset</button><div id="editor"></div><h3>CC de entrada para morphs</h3><div id="morph-cc"></div></details>
+</main>
+</body>
+</html>
+
