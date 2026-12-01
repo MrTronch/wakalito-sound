@@ -1,3 +1,4 @@
+import { createAnimationLoop } from './animation-loop.js?v=av-89';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { runnerRow, laneWidth, spacing, hitSpeed, hitDuration, cubeSize, runClipSpeed, damageSpeed, boulderDamagePhase } from './runner.js?v=chase-52';
@@ -731,6 +732,7 @@ export async function createAvatar(viewport, status) {
   new ResizeObserver(resize).observe(viewport);
 
   let current;
+  const applyAudioLoop = createAnimationLoop();
   const runningBaseAction = clips.has('runner hit') ? mixer.clipAction(runBase) : null;
   const clipRate = action => {
     const name = action.getClip().name;
@@ -776,7 +778,7 @@ export async function createAvatar(viewport, status) {
     current = next;
     status.hidden = true;
   }
-  function draw({ yaw, pitch, frame, seconds, manualOrbit, spinAngle, weight, speed, fisheye, bass, flash, kick, wireGlow = 0.2, renderScale = 1, wireMode, interference, rgbDelay, time, run, ufo, runnerAudio, roll, damageBlink }) {
+  function draw({ yaw, pitch, frame, seconds, manualOrbit, spinAngle, weight, speed, fisheye, bass, flash, kick, wireGlow = 0.2, renderScale = 1, wireMode, interference, rgbDelay, time, run, ufo, runnerAudio, roll, damageBlink, audioPerformance }) {
     const pixelRatio = Math.min(window.devicePixelRatio || 1, mobileDevice ? 1 : 1.5) * clamp(renderScale, 0.5, 1);
     if (Math.abs(renderer.getPixelRatio() - pixelRatio) > 0.001) {
       renderer.setPixelRatio(pixelRatio);
@@ -802,6 +804,7 @@ export async function createAvatar(viewport, status) {
     }
     if (runningBaseAction?.isRunning()) runningBaseAction.timeScale = speed * runClipSpeed;
     for (const action of fading.keys()) action.timeScale = speed * clipRate(action);
+    applyAudioLoop(current, run ? null : audioPerformance, speed * (current ? clipRate(current) : 1));
     mixer.update(seconds);
     for (const [action, expires] of fading) {
       if (mixer.time >= expires) {

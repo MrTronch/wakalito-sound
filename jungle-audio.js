@@ -33,6 +33,7 @@ export function createJungleAudio(report, onChop, onQueued, onBeat) {
   let phraseNode, preparePhrase, glitchNoise, glitchVoice, glitchStopTimer;
   let glitchHeld = false;
   let playback = null;
+  let performance = { speed: 1, pitch: 0, stutter: false, retrigger: false, reverse: false };
   let kick = 0, priorLow = 0, kickCooldown = 0;
   let saturationMeter, waveform, saturated = false;
   let blur = 0, deepBass = false, phraseEpoch = 0;
@@ -67,6 +68,7 @@ export function createJungleAudio(report, onChop, onQueued, onBeat) {
   }
 
   function clear() {
+    setPerformance();
     stop();
     stopGlitch();
     glitchHeld = false;
@@ -158,7 +160,7 @@ export function createJungleAudio(report, onChop, onQueued, onBeat) {
     }
     await context.resume();
     if (!preparePhrase) {
-      preparePhrase = Promise.all([context.audioWorklet.addModule('./jungle-phrase.js?v=wave-65'), context.audioWorklet.addModule('./bitcrusher.js?v=limits-80')]).then(() => {
+      preparePhrase = Promise.all([context.audioWorklet.addModule('./jungle-phrase.js?v=av-89'), context.audioWorklet.addModule('./bitcrusher.js?v=limits-80')]).then(() => {
         phraseNode = new AudioWorkletNode(context, 'jungle-phrase', {
           numberOfInputs: 0, outputChannelCount: [2]
         });
@@ -171,6 +173,7 @@ export function createJungleAudio(report, onChop, onQueued, onBeat) {
           if (data.type === 'playing') onChop(data.index, data.beats, data.clip);
         };
         updatePhraseParameters();
+        phraseNode.port.postMessage({ type: 'performance', ...performance });
       }).catch(error => {
         preparePhrase = null;
         throw error;
@@ -300,6 +303,12 @@ export function createJungleAudio(report, onChop, onQueued, onBeat) {
     rampGlitch(0.25, 0.045);
   }
 
+  function setPerformance(next = { speed: 1, pitch: 0, stutter: false, retrigger: false, reverse: false }) {
+    if (next.speed === performance.speed && (next.pitch ?? 0) === (performance.pitch ?? 0) && next.stutter === performance.stutter && (next.stutterBeats ?? .5) === (performance.stutterBeats ?? .5) && next.retrigger === performance.retrigger && (next.retriggerBeats ?? .5) === (performance.retriggerBeats ?? .5) && Boolean(next.reverse) === Boolean(performance.reverse)) return;
+    performance = next;
+    phraseNode?.port.postMessage({ type: 'performance', ...performance });
+  }
+
   function updatePhraseParameters() {
     phraseNode?.port.postMessage({ type: 'parameters', tempo: bpm / bankTempo });
   }
@@ -386,14 +395,25 @@ export function createJungleAudio(report, onChop, onQueued, onBeat) {
   function getPlayback() {
     if (!playback || !context) return null;
     const elapsed = Math.max(0, context.currentTime - playback.time);
-    return { index: playback.index, phase: (playback.phase + elapsed * bpm / (60 * playback.beats)) % 1 };
+    return { index: playback.index, phase: ((playback.phase + elapsed * bpm * performance.speed * (performance.reverse ? -1 : 1) / (60 * playback.beats)) % 1 + 1) % 1 };
   }
+  function getVisualPerformance() {
+    const effect = performance.stutter ? 'stutter' : performance.retrigger ? 'retrigger' : null;
+    if (!effect || !playback || context?.state !== 'running' || playback.effect !== effect) return null;
+    const beats = effect === 'stutter' ? performance.stutterBeats ?? .5 : performance.retriggerBeats ?? .5;
+    if (playback.effectBeats !== beats) return null;
+    const duration = beats * 60 / bpm;
+    const elapsed = Math.max(0, context.currentTime - playback.time);
+    const progress = playback.effectProgress + elapsed / duration;
+    return { effect, version: playback.effectVersion, cycle: playback.effectCycle + Math.floor(progress), progress: progress % 1, duration };
+  }
+
   async function togglePause() {
     if (!context) return;
     if (context.state === 'running') await context.suspend();
     else await context.resume();
     announce();
   }
-  return { togglePause, isPaused: () => context?.state === 'suspended', getPlayback, getBank: () => bank, activate, setEnabled, playChop, playHit, setGlitchHeld, stop, setEffects, setTempo, setVolume, reaction };
+  return { getVisualPerformance, setPerformance, togglePause, isPaused: () => context?.state === 'suspended', getPlayback, getBank: () => bank, activate, setEnabled, playChop, playHit, setGlitchHeld, stop, setEffects, setTempo, setVolume, reaction };
 }
 

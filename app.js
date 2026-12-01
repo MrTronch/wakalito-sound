@@ -1,10 +1,10 @@
 import { createChopWave } from './chop-wave.js?v=wave-66';
-import { updateControllerGuide } from './controller-guide.js?v=crusher-79';
+import { updateControllerGuide } from './controller-guide.js?v=modulation-88';
 import {
   axisValue, midiValue, glideCC, orbitStep, clamp, cameraLimits, buttons, createButtonReader,
-  createPerformanceButtons, createTapTempo, tempoLimits, createPadBurst, touchCoordinates, createAudioFraming, dualShockTouch, dualShockClick
-} from './controls.js?v=limits-80';
-import { createJungleAudio, effectValues } from './jungle-audio.js?v=limits-80';
+  createPerformanceButtons, junglePerformance, junglePerformanceCombos, createTapTempo, tempoLimits, createPadBurst, touchCoordinates, createAudioFraming, dualShockTouch, dualShockClick
+} from './controls.js?v=modulation-88';
+import { createJungleAudio, effectValues } from './jungle-audio.js?v=av-89';
 import { bankTempo, samples, sourceName, hits, defaultHit } from './jungle-bank.js?v=percussion-67';
 
 import { createVJAudio } from './vj-audio.js?v=mobile-76';
@@ -357,6 +357,7 @@ tempoKnob.onkeydown = event => {
   }
 };
 $('crusher-amount').oninput = event => { bitcrusherAmount = event.target.valueAsNumber / 100; updateTempoPad(); };
+$('mobile-crusher').oninput = event => { bitcrusherAmount = event.target.valueAsNumber / 100; updateTempoPad(); };
 const tempoPad = $('xy-pad');
 const touchCCInputs = [$('touch-cc-x'), $('touch-cc-y')];
 touchCCInputs.forEach((input, index) => {
@@ -386,6 +387,8 @@ function updateTempoPad() {
   $('pad-crusher').textContent = Math.round(bitcrusherAmount * 100) + ' %';
   $('crusher-amount').value = Math.round(bitcrusherAmount * 100);
   $('crusher-amount-value').textContent = Math.round(bitcrusherAmount * 100) + ' %';
+  $('mobile-crusher').value = Math.round(bitcrusherAmount * 100);
+  $('mobile-crusher-value').textContent = Math.round(bitcrusherAmount * 100);
 }
 
 function performPadPosition(x, y) {
@@ -1445,7 +1448,8 @@ function poll(now) {
   }
   const values = config.axes.map((axis, index) => {
     const axisPad = mode === 'vj' && index >= 2 ? connectedPad : gamepad;
-    const value = isJungle && mobileLayout.matches ? config.mobileEffects[index] : isJungle && performanceInput() === 'midi' ? jungleMidiValues[index] : axisValue(axisPad?.axes[index], axis.deadZone, axis.invert);
+    const modulatingRhythm = isJungle && !mobileLayout.matches && gamepad?.buttons[0]?.pressed && (gamepad?.buttons[1]?.pressed || gamepad?.buttons[2]?.pressed) && !gamepad?.buttons[9]?.pressed;
+    const value = index === 1 && modulatingRhythm ? 0 : isJungle && mobileLayout.matches ? config.mobileEffects[index] : isJungle && performanceInput() === 'midi' ? jungleMidiValues[index] : axisValue(axisPad?.axes[index], axis.deadZone, axis.invert);
     const display = isJungle ? Math.abs(value).toFixed(2) : String(midiValue(value));
     if (axisOutputs[index].textContent !== display) axisOutputs[index].textContent = display;
     return value;
@@ -1491,7 +1495,10 @@ function poll(now) {
     if (controls.tap && hidPressed === null) handleTouchpadClick(now);
     if (controls.stop) stopChops();
     if (controls.frameStep) selectFrame(frame + controls.frameStep);
-    const { on, off, taps } = readButtons(controls.pads, now, padBindings);
+    const performanceEnabled = isJungle && !mobileLayout.matches && !learningTouchpad;
+    jungle.setPerformance(performanceEnabled ? junglePerformance(eligible, gamepad.axes[1] ?? 0) : undefined);
+    const bindings = performanceEnabled ? [...padBindings, ...junglePerformanceCombos] : padBindings;
+    const { on, off, taps } = readButtons(controls.pads, now, bindings);
     for (const key of off) release('game:' + key + ':');
     const presses = [...on, ...taps];
     if (isJungle && presses.includes('11')) startCameraSpin(now);
@@ -1509,6 +1516,7 @@ function poll(now) {
       });
     }
   }
+  if (!gamepad || !isJungle || mobileLayout.matches || learningTouchpad) jungle.setPerformance();
   if (output && mode === 'midi') {
     if (gamepad) values.forEach((value, index) => {
       stickCC[index] = glideCC(stickCC[index], value, seconds);
@@ -1662,6 +1670,7 @@ function poll(now) {
     const { bass, flash, kick } = reaction;
     const intensity = config.camera.reaction / 100;
     avatar.draw({
+      audioPerformance: isJungle ? jungle.getVisualPerformance() : null,
       yaw, pitch, frame, seconds, manualOrbit, spinAngle, weight: name => isVJ && name === 'lil head' ? 0.35 : falling && name !== 'wow 1' ? 0 : weight(name, now), speed: config.clipSpeed,
       renderScale: config.renderScale / 100, wireGlow: config.wireGlow / 100, fisheye: config.camera.fisheye / 100, bass: manualOrbit ? 0 : bass * intensity, flash: flash * intensity,
       kick: kick * Math.min(1, intensity * 2.85),
@@ -1676,6 +1685,7 @@ function poll(now) {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   stopStrobe();
+  jungle.setPerformance();
   release('game:');
   release('screen:');
   release('key:');
@@ -1697,7 +1707,7 @@ applyMobileLayout();
 requestAnimationFrame(poll);
 
 try {
-  const { createAvatar } = await import('./scene.js?v=limits-80');
+  const { createAvatar } = await import('./scene.js?v=av-89');
   avatar = await createAvatar($('viewport'), $('clip'));
   avatar.play(currentClip);
 } catch (error) {

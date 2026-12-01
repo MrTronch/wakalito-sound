@@ -335,3 +335,6 @@ details > * + * { margin-top: 12px; }
 .mobile-jungle #active-chop { grid-row:1; }
 .mobile-jungle #queued-chop { grid-row:2; }
 .mobile-jungle #jungle-panel { overflow-anchor:none; }
+
+.mobile-faders-left label { width:22px; }
+.mobile-jungle #viewport { inset:0 42px 0 64px; }

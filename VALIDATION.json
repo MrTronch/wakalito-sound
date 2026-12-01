@@ -20,7 +20,11 @@
     "Bitcrusher worklet: zero bypass and quantized sample-and-hold",
     "Browser Jungle playback with crusher enabled",
     "Mobile tempo knob keyboard controls",
-    "Waveform screen blending"
+    "Waveform screen blending",
+    "Held Jungle gamepad combos: speed 0.5/2, stutter, retrigger",
+    "Combo component suppression and release",
+    "Finite audio output and return to normal playback",
+    "Audio-clock animation sync: stutter capture, retrigger restart, rhythmic modulation and release (Node simulation)"
   ],
   "limitations": [
     "No physical iPhone/Android hardware test performed"

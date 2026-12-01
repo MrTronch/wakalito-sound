@@ -202,3 +202,15 @@ export function dualShockClick(reportId, data) {
   if (offset < 0 || data.byteLength < offset + 36) return null;
   return Boolean(data.getUint8(offset) & 2);
 }
+
+export const junglePerformanceCombos = ['3+13', '3+12', '0+1', '0+2', '10+11'];
+export function junglePerformance(pressed, stickY = 0) {
+  if (pressed.has('9')) return { speed: 1, pitch: 0, stutter: false, retrigger: false, reverse: false };
+  const slow = pressed.has('3') && pressed.has('13');
+  const fast = pressed.has('3') && pressed.has('12');
+  const stutter = pressed.has('0') && pressed.has('1');
+  const stutterBeats = stickY < -.72 ? .125 : stickY < -.25 ? .25 : stickY > .35 ? 1 : .5;
+  const retriggerBeats = stutterBeats;
+  return { speed: 1, pitch: slow === fast ? 0 : slow ? -7 : 7, stutter, stutterBeats, retriggerBeats,
+    retrigger: !stutter && pressed.has('0') && pressed.has('2'), reverse: pressed.has('10') && pressed.has('11') };
+}
